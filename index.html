@@ -30,11 +30,12 @@
   --body-weight: 400;
   --display-spacing: 0em;
   --body-spacing: 0em;
+  --body-font-size: 15px;
   --r: 6px; --r-lg: 12px;
   --admin-accent: #4F46E5;
 }
 html { scroll-behavior: smooth; }
-body { font-family: var(--sans); font-weight: var(--body-weight); letter-spacing: var(--body-spacing); background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.65; }
+body { font-family: var(--sans); font-weight: var(--body-weight); letter-spacing: var(--body-spacing); font-size: var(--body-font-size); background: var(--bg); color: var(--text); line-height: 1.65; }
 
 /* ════ SIDEBAR ════ */
 .sidebar { position: fixed; top:0; left:0; bottom:0; width:240px; background: var(--navy); display:flex; flex-direction:column; z-index:100; overflow-y:auto; }
@@ -821,6 +822,16 @@ body.admin-mode #dvContentInner[contenteditable="true"]:focus {
           <div class="spacing-range-labels"><span>−0.05em tight</span><span>0 normal</span><span>0.2em wide</span></div>
           <div class="spacing-preview" id="bodySpacingPreview">The quick brown fox jumps over the lazy dog.</div>
         </div>
+        <div class="spacing-section" id="fontSizeSection">
+          <div class="spacing-header">
+            <span class="spacing-label-text">Font size</span>
+            <span class="spacing-value-badge" id="bodySizeBadge">15px</span>
+          </div>
+          <div class="spacing-presets" id="bodySizePresets"></div>
+          <input type="range" class="spacing-slider" id="bodySizeSlider" min="12" max="22" step="0.5" value="15" oninput="onFontSizeSlider(this.value)">
+          <div class="spacing-range-labels"><span>12px small</span><span>15px default</span><span>22px large</span></div>
+          <div class="spacing-preview" id="bodySizePreview" style="font-size:15px;">The quick brown fox jumps over the lazy dog. 0123456789</div>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
@@ -947,6 +958,45 @@ body.admin-mode #dvContentInner[contenteditable="true"]:focus {
   </div>
 </div>
 
+<!-- ADD FILE MODAL -->
+<div class="modal-overlay" id="addFileModal">
+  <div class="modal">
+    <div class="modal-header indigo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <h3 id="addFileModalTitle">Add file</h3>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label">File ID <span style="font-weight:400;color:var(--text-muted)">(e.g. F8, D6)</span></label>
+        <input class="field-input" id="afId" type="text" placeholder="e.g. F8">
+      </div>
+      <div class="field-group">
+        <label class="field-label">File name</label>
+        <input class="field-input" id="afName" type="text" placeholder="e.g. Design System: Mobile">
+      </div>
+      <div class="field-group" id="afTypeGroup">
+        <label class="field-label">File type</label>
+        <select class="field-select" id="afType">
+          <option value="figma">Figma</option>
+          <option value="figjam">FigJam</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Description</label>
+        <textarea class="field-input" id="afDesc" rows="3" placeholder="Brief description of this file…" style="resize:vertical;font-family:var(--sans);line-height:1.5;"></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Link <span style="font-weight:400;color:var(--text-muted)">(optional — can add later)</span></label>
+        <input class="field-input" id="afLink" type="url" placeholder="https://www.figma.com/file/...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddFileModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAddFile()">Add file</button>
+    </div>
+  </div>
+</div>
+
 <!-- SIDEBAR -->
 <nav class="sidebar">
   <div class="sidebar-brand">
@@ -1059,14 +1109,14 @@ body.admin-mode #dvContentInner[contenteditable="true"]:focus {
 
     <!-- 03 FIGMA -->
     <section id="figma-files">
-      <div class="section-header"><span class="section-num">03</span><h2>Figma files</h2></div>
+      <div class="section-header"><span class="section-num">03</span><h2>Figma files</h2><button class="upload-doc-btn" style="margin-left:auto;" onclick="openAddFileModal('figma')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add file</button></div>
       <p class="callout">Seven Figma and FigJam files cover both systems. Access is via shared link — recipient requires a Figma account.</p>
       <div class="file-grid" id="figmaGrid"></div>
     </section>
 
     <!-- 04 DOCS -->
     <section id="documentation">
-      <div class="section-header"><span class="section-num">04</span><h2>Documentation files</h2></div>
+      <div class="section-header"><span class="section-num">04</span><h2>Documentation files</h2><button class="upload-doc-btn" style="margin-left:auto;" onclick="openAddFileModal('docs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add file</button></div>
       <p class="callout">Five documents covering system specification, next-steps planning, and cross-system integration. Provided as PDFs and/or Google Drive / OneDrive links.</p>
       <div id="docCards"></div>
     </section>
@@ -1175,7 +1225,7 @@ const DEFAULT_COLORS = {
 const DEFAULTS = {
   phase:'Phase 1', date:'April 2026', version:'v1.0',
   displayFont:"'DM Serif Display', Georgia, serif", displayWeight:400, displaySpacing:0,
-  bodyFont:"'Instrument Sans', sans-serif",          bodyWeight:400,    bodySpacing:0,
+  bodyFont:"'Instrument Sans', sans-serif",          bodyWeight:400,    bodySpacing:0,    bodyFontSize:15,
   colors: {...DEFAULT_COLORS},
   links:{ F1:'',F2:'',F3:'',F4:'',F5:'',F6:'',F7:'',D1:'',D2:'',D3:'',D4:'',D5:'' },
   contacts:[
@@ -1185,6 +1235,8 @@ const DEFAULTS = {
   ],
   d5status:'progress',
   docContent: {},
+  extraFiles: { figma: [], docs: [] },
+  fileEdits: {},
   overviewHTML:`<p>This document constitutes the formal design handover for the <strong>IRIS Portal</strong> — a large-scale digital transformation initiative for the Federal Board of Revenue (FBR), developed in partnership with PRAL. It covers all design deliverables across both the Taxpayer and Tax Collector systems.</p>
 <p>The handover is structured across four deliverable categories. Diagrams &amp; Illustrations and Reference Files are deferred to Phase 2.</p>
 <h3>How to read version history tables</h3>
@@ -1195,7 +1247,7 @@ let state = JSON.parse(JSON.stringify(DEFAULTS));
 let adminMode = false;
 let currentEditKey = null;
 let pendingFontDisplay = null, pendingFontDisplayWeight = null, pendingFontDisplaySpacing = null;
-let pendingFontBody = null, pendingFontBodyWeight = null, pendingFontBodySpacing = null;
+let pendingFontBody = null, pendingFontBodyWeight = null, pendingFontBodySpacing = null, pendingFontBodySize = null;
 let pendingColors = {};
 let activeFontTab = 'display';
 
@@ -1207,7 +1259,7 @@ async function loadState() {
     const r = await window.storage.get('iris-v2-state');
     if (r && r.value) {
       const s = JSON.parse(r.value);
-      state = { ...DEFAULTS, ...s, links:{...DEFAULTS.links,...(s.links||{})}, contacts:s.contacts||DEFAULTS.contacts, colors:{...DEFAULT_COLORS,...(s.colors||{})}, docContent:{...(s.docContent||{})} };
+      state = { ...DEFAULTS, ...s, links:{...DEFAULTS.links,...(s.links||{})}, contacts:s.contacts||DEFAULTS.contacts, colors:{...DEFAULT_COLORS,...(s.colors||{})}, docContent:{...(s.docContent||{})}, extraFiles:{ figma:(s.extraFiles?.figma||[]), docs:(s.extraFiles?.docs||[]) }, fileEdits:{...(s.fileEdits||{})} };
     }
   } catch(e){}
   renderAll();
@@ -1252,6 +1304,7 @@ function applyTheme() {
   r.setProperty('--sans',           state.bodyFont);
   r.setProperty('--body-weight',    state.bodyWeight);
   r.setProperty('--body-spacing',   state.bodySpacing + 'em');
+  r.setProperty('--body-font-size', state.bodyFontSize + 'px');
 }
 
 function lighten(hex, pct) {
@@ -1324,14 +1377,31 @@ function editChip(key,label) {
   return `<button class="edit-trigger" onclick="openEdit('${key}','${label}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button>`;
 }
 
-function versionTbl(vNote) {
-  return `<div class="version-table-wrap version-table"><div class="version-table-label">Version history</div><table><thead><tr><th>File version</th><th>Date</th><th>Handover phase</th><th>Notes</th></tr></thead><tbody><tr><td><strong>v1.0</strong></td><td>${state.date}</td><td><span class="badge badge-phase">${state.phase}</span></td><td>${vNote}</td></tr></tbody></table></div>`;
+// Returns edited value if one exists, otherwise the original fallback
+function fe(id, field, fallback) {
+  return (state.fileEdits && state.fileEdits[id] && state.fileEdits[id][field] !== undefined)
+    ? state.fileEdits[id][field]
+    : (fallback || '');
+}
+
+// Edit chip for card text fields — opens textarea modal
+function tec(id, field, label) {
+  if(!adminMode) return '';
+  return `<button class="edit-trigger" onclick="openTextEdit('${id}','${field}','${label}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button>`;
+}
+
+function versionTbl(vNote, id, field) {
+  const chip = (id && field) ? tec(id, field, 'Version note') : '';
+  return `<div class="version-table-wrap version-table"><div class="version-table-label">Version history</div><table><thead><tr><th>File version</th><th>Date</th><th>Handover phase</th><th>Notes</th></tr></thead><tbody><tr><td><strong>v1.0</strong></td><td>${state.date}</td><td><span class="badge badge-phase">${state.phase}</span></td><td>${vNote} ${chip}</td></tr></tbody></table></div>`;
 }
 
 function renderIndex() {
+  const extras = state.extraFiles || { figma:[], docs:[] };
   const rows = [
     ...FIGMA_FILES.map(f=>({id:f.id,name:f.name,type:f.typeLabel,ph:'Figma link — TBC'})),
+    ...(extras.figma||[]).map(f=>({id:f.id,name:f.name,type:f.typeLabel||'Figma',ph:'Figma link — TBC'})),
     ...DOC_FILES.map(d=>({id:d.id,name:d.name,type:'PDF / Drive',ph:'Drive link — TBC'})),
+    ...(extras.docs||[]).map(d=>({id:d.id,name:d.name,type:'PDF / Drive',ph:'Drive link — TBC'})),
   ];
   document.getElementById('indexTableBody').innerHTML = rows.map(r=>`<tr>
     <td class="id-cell">${r.id}</td><td class="name-cell">${r.name}</td><td>${r.type}</td>
@@ -1339,39 +1409,61 @@ function renderIndex() {
 }
 
 function renderFigma() {
-  document.getElementById('figmaGrid').innerHTML = FIGMA_FILES.map(f=>`
+  const extras = (state.extraFiles && state.extraFiles.figma) || [];
+  const allFiles = [...FIGMA_FILES, ...extras.map(f=>({ ...f, extra:true }))];
+  document.getElementById('figmaGrid').innerHTML = allFiles.map(f=>`
   <div class="file-card" id="${f.id}" ${f.fullWidth?'style="grid-column:1/-1"':''}>
     <div class="file-card-header">
-      <div><div class="file-card-id">${f.id}</div><div class="file-card-name">${f.name}</div></div>
-      <span class="file-card-type ${f.type}">${f.typeLabel}</span>
+      <div>
+        <div class="file-card-id">${f.id}</div>
+        <div class="file-card-name">${fe(f.id,'name',f.name)} ${tec(f.id,'name','File name')}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <span class="file-card-type ${f.type||'figma'}">${f.typeLabel||'Figma'}</span>
+        ${f.extra && adminMode ? `<button onclick="removeExtraFile('figma','${f.id}')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;line-height:1;padding:2px 4px;" title="Remove file">×</button>` : ''}
+      </div>
     </div>
     <div class="file-card-body">
-      <p class="file-card-desc">${f.desc}</p>
+      <p class="file-card-desc">${fe(f.id,'desc',f.desc||'')} ${tec(f.id,'desc','Description')}</p>
       <div class="file-meta">
         <div class="file-meta-row"><span class="file-meta-label">Access</span><span class="file-meta-val">${linkBtn(f.id,'Figma link — TBC')}</span></div>
         <div class="file-meta-row"><span class="file-meta-label">Status</span><span class="file-meta-val">${statusBadge(f.id)}</span></div>
       </div>
-      ${versionTbl(f.vNote)}
+      ${versionTbl(fe(f.id,'vNote',f.vNote||'Initial handover.'), f.id, 'vNote')}
     </div>
   </div>`).join('');
 }
 
 function renderDocs() {
-  document.getElementById('docCards').innerHTML = DOC_FILES.map(d=>{
+  const extras = (state.extraFiles && state.extraFiles.docs) || [];
+  const allDocs = [...DOC_FILES, ...extras.map(d=>({ ...d, extra:true }))];
+  document.getElementById('docCards').innerHTML = allDocs.map(d=>{
     const isProgress = d.id==='D5' && state.d5status==='progress';
     const warn = isProgress ? `<div class="callout warning" style="margin-bottom:14px;font-size:12px;">Draft in progress — not yet ready for implementation reference. ${adminMode?`<button class="edit-trigger" style="display:inline-flex" onclick="openEdit('d5status','D5 status')">Mark ready</button>`:''}</div>` : '';
     const hasDoc = !!(state.docContent && state.docContent[d.id]);
     const docBadge = hasDoc ? `<span class="doc-loaded-badge"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Doc loaded</span>` : '';
-    const openBtn = hasDoc ? `<button class="open-doc-btn" onclick="openDocViewer('${d.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Open document</button>` : '';
-    const uploadBtn = `<button class="upload-doc-btn" onclick="openUploadModal('${d.id}','${d.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>${hasDoc ? 'Replace HTML' : 'Upload HTML'}</button>`;
+    const openBtn  = hasDoc ? `<button class="open-doc-btn" onclick="openDocViewer('${d.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Open document</button>` : '';
+    const uploadBtn = `<button class="upload-doc-btn" onclick="openUploadModal('${d.id}','${d.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>${hasDoc?'Replace HTML':'Upload HTML'}</button>`;
+    const deleteBtn = d.extra && adminMode ? `<button onclick="removeExtraFile('docs','${d.id}')" style="background:none;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;color:var(--text-muted);font-size:11px;font-weight:600;padding:4px 10px;font-family:var(--sans);">Remove</button>` : '';
     return `<div class="doc-card" id="${d.id}">
-      <div class="doc-card-header"><span class="doc-card-id">${d.id}</span><span class="doc-card-name">${d.name}</span>${statusBadge(d.id)}${docBadge}</div>
+      <div class="doc-card-header">
+        <span class="doc-card-id">${d.id}</span>
+        <span class="doc-card-name">${fe(d.id,'name',d.name)} ${tec(d.id,'name','Document name')}</span>
+        ${statusBadge(d.id)}${docBadge}${deleteBtn}
+      </div>
       <div class="doc-card-body">
-        <div class="doc-card-desc">${warn}${d.desc}${versionTbl(d.vNote)}</div>
+        <div class="doc-card-desc">
+          ${warn}
+          ${fe(d.id,'desc',d.desc||'')} ${tec(d.id,'desc','Description')}
+          ${versionTbl(fe(d.id,'vNote',d.vNote||'Initial handover.'), d.id, 'vNote')}
+        </div>
         <div class="doc-card-aside">
           <div class="aside-row"><span class="aside-label">Format</span><span class="aside-val">PDF / Google Drive / OneDrive</span></div>
           <div class="aside-row"><span class="aside-label">Access</span><span class="aside-val">${linkBtn(d.id,'Drive link — TBC')}</span></div>
-          <div class="aside-row"><span class="aside-label">Cross-ref</span><span class="aside-val">${d.crossRef}</span></div>
+          <div class="aside-row">
+            <span class="aside-label">Cross-ref</span>
+            <span class="aside-val">${fe(d.id,'crossRef',d.crossRef||'—')} ${tec(d.id,'crossRef','Cross-reference')}</span>
+          </div>
           <div class="aside-row" style="margin-top:8px;flex-direction:row;gap:8px;flex-wrap:wrap;">${openBtn}${uploadBtn}</div>
         </div>
       </div>
@@ -1519,7 +1611,123 @@ function saveEdit() {
   persist(); closeEditModal(); renderAll();
 }
 
+// ── Card text field editing ───────────────────────────
+let currentTextEditId    = null;
+let currentTextEditField = null;
+
+function openTextEdit(id, field, label) {
+  if(!adminMode) return;
+  currentTextEditId    = id;
+  currentTextEditField = field;
+
+  // Look up current value — edited or default
+  const allFiles = [...FIGMA_FILES, ...(state.extraFiles?.figma||[]), ...DOC_FILES, ...(state.extraFiles?.docs||[])];
+  const file     = allFiles.find(f=>f.id===id) || {};
+  const current  = fe(id, field, file[field] || '');
+
+  const isLong   = field === 'desc' || field === 'crossRef';
+  const inputEl  = isLong
+    ? `<textarea class="field-input" id="tei" rows="5" style="resize:vertical;font-family:var(--sans);line-height:1.55;">${current}</textarea>`
+    : `<input class="field-input" id="tei" type="text" value="${current.replace(/"/g,'&quot;')}">`;
+
+  document.getElementById('editModalTitle').textContent = 'Edit: ' + label + ' — ' + id;
+  document.getElementById('editModalBody').innerHTML = `<div class="field-group"><label class="field-label">${label}</label>${inputEl}</div>`;
+  document.getElementById('editSaveBtn').onclick = saveTextEdit;
+  document.getElementById('editModal').classList.add('open');
+  setTimeout(() => { const el = document.getElementById('tei'); if(el){ el.focus(); if(el.select) el.select(); } }, 120);
+}
+
+function saveTextEdit() {
+  const val = document.getElementById('tei').value.trim();
+  if(!state.fileEdits) state.fileEdits = {};
+  if(!state.fileEdits[currentTextEditId]) state.fileEdits[currentTextEditId] = {};
+  state.fileEdits[currentTextEditId][currentTextEditField] = val;
+  persist();
+  document.getElementById('editModal').classList.remove('open');
+  currentEditKey = null;
+  renderAll();
+}
+
 // Project settings
+// ── Add / remove extra files ──────────────────────────
+let addFileSection = null; // 'figma' | 'docs'
+
+function openAddFileModal(section) {
+  addFileSection = section;
+  const isFigma = section === 'figma';
+  document.getElementById('addFileModalTitle').textContent = isFigma ? 'Add Figma file' : 'Add documentation file';
+
+  // Show/hide type selector (only relevant for Figma)
+  document.getElementById('afTypeGroup').style.display = isFigma ? 'block' : 'none';
+
+  // Auto-suggest next ID
+  const extras = (state.extraFiles && state.extraFiles[section]) || [];
+  const allIds = isFigma
+    ? [...FIGMA_FILES.map(f=>f.id), ...extras.map(f=>f.id)]
+    : [...DOC_FILES.map(d=>d.id), ...extras.map(d=>d.id)];
+  const prefix = isFigma ? 'F' : 'D';
+  const nums   = allIds.filter(id=>id.startsWith(prefix)).map(id=>parseInt(id.slice(1))||0);
+  const nextNum = nums.length ? Math.max(...nums) + 1 : (isFigma ? 8 : 6);
+  document.getElementById('afId').value   = prefix + nextNum;
+  document.getElementById('afName').value = '';
+  document.getElementById('afDesc').value = '';
+  document.getElementById('afLink').value = '';
+  document.getElementById('addFileModal').classList.add('open');
+  setTimeout(() => document.getElementById('afName').focus(), 120);
+}
+
+function closeAddFileModal() {
+  document.getElementById('addFileModal').classList.remove('open');
+  addFileSection = null;
+}
+
+function saveAddFile() {
+  const id   = document.getElementById('afId').value.trim();
+  const name = document.getElementById('afName').value.trim();
+  const desc = document.getElementById('afDesc').value.trim();
+  const link = document.getElementById('afLink').value.trim();
+  const type = document.getElementById('afType').value;
+
+  if(!id || !name) {
+    document.getElementById('afId').style.borderColor = !id ? '#EF4444' : '';
+    document.getElementById('afName').style.borderColor = !name ? '#EF4444' : '';
+    return;
+  }
+
+  if(!state.extraFiles) state.extraFiles = { figma:[], docs:[] };
+  if(!state.extraFiles[addFileSection]) state.extraFiles[addFileSection] = [];
+
+  // Check for duplicate ID
+  const allExisting = addFileSection === 'figma'
+    ? [...FIGMA_FILES, ...state.extraFiles.figma]
+    : [...DOC_FILES,   ...state.extraFiles.docs];
+  if(allExisting.some(f=>f.id===id)) {
+    document.getElementById('afId').style.borderColor = '#EF4444';
+    document.getElementById('afId').placeholder = 'ID already exists — choose another';
+    return;
+  }
+
+  const newFile = addFileSection === 'figma'
+    ? { id, name, type, typeLabel: type==='figjam' ? 'FigJam' : 'Figma', desc, vNote:'Added manually.' }
+    : { id, name, desc, crossRef:'', vNote:'Added manually.' };
+
+  state.extraFiles[addFileSection].push(newFile);
+
+  // Store the link if provided
+  if(link) state.links[id] = link;
+
+  persist();
+  closeAddFileModal();
+  renderAll();
+}
+
+function removeExtraFile(section, id) {
+  if(!state.extraFiles || !state.extraFiles[section]) return;
+  state.extraFiles[section] = state.extraFiles[section].filter(f => f.id !== id);
+  persist();
+  renderAll();
+}
+
 function openProjectSettings() {
   document.getElementById('editModalTitle').textContent = 'Project settings';
   document.getElementById('editModalBody').innerHTML = `
@@ -1664,15 +1872,71 @@ function applySpacing(tab, value) {
   document.documentElement.style.setProperty(cssVar, value + 'em');
 }
 
+const SIZE_PRESETS = [
+  { label:'12', value:12 },
+  { label:'13', value:13 },
+  { label:'14', value:14 },
+  { label:'15', value:15 },
+  { label:'16', value:16 },
+  { label:'18', value:18 },
+  { label:'20', value:20 },
+];
+
+function buildFontSizeUI() {
+  const size    = pendingFontBodySize ?? state.bodyFontSize ?? 15;
+  const presets = document.getElementById('bodySizePresets');
+  const slider  = document.getElementById('bodySizeSlider');
+  const badge   = document.getElementById('bodySizeBadge');
+  const preview = document.getElementById('bodySizePreview');
+  const font    = pendingFontBody || state.bodyFont;
+  const weight  = pendingFontBodyWeight || state.bodyWeight;
+
+  presets.innerHTML = SIZE_PRESETS.map(p =>
+    `<div class="spacing-preset ${Math.abs(p.value - size) < 0.1 ? 'selected' : ''}" data-size="${p.value}" onclick="selectSizePreset(${p.value},this)">${p.label}px</div>`
+  ).join('');
+
+  slider.value            = size;
+  badge.textContent       = size + 'px';
+  preview.style.fontSize  = size + 'px';
+  preview.style.fontFamily = font;
+  preview.style.fontWeight = weight;
+}
+
+function selectSizePreset(value, el) {
+  document.querySelectorAll('#bodySizePresets .spacing-preset').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  applyFontSize(value);
+  document.getElementById('bodySizeSlider').value = value;
+}
+
+function onFontSizeSlider(raw) {
+  const value = parseFloat(raw);
+  document.querySelectorAll('#bodySizePresets .spacing-preset').forEach(p => {
+    const pv = parseFloat(p.dataset.size || 0);
+    p.classList.toggle('selected', Math.abs(pv - value) < 0.1);
+  });
+  applyFontSize(value);
+}
+
+function applyFontSize(value) {
+  pendingFontBodySize = value;
+  const badge   = document.getElementById('bodySizeBadge');
+  const preview = document.getElementById('bodySizePreview');
+  if(badge)   badge.textContent      = value + 'px';
+  if(preview) preview.style.fontSize = value + 'px';
+  document.documentElement.style.setProperty('--body-font-size', value + 'px');
+}
+
 function openFontModal() {
   pendingFontDisplay = state.displayFont; pendingFontDisplayWeight = state.displayWeight; pendingFontDisplaySpacing = state.displaySpacing;
-  pendingFontBody    = state.bodyFont;    pendingFontBodyWeight    = state.bodyWeight;    pendingFontBodySpacing    = state.bodySpacing;
+  pendingFontBody    = state.bodyFont;    pendingFontBodyWeight    = state.bodyWeight;    pendingFontBodySpacing    = state.bodySpacing; pendingFontBodySize = state.bodyFontSize;
   activeFontTab = 'display';
   document.querySelectorAll('.font-tab').forEach((t,i)=>t.classList.toggle('active',i===0));
   document.querySelectorAll('.font-tab-panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('tab-display').classList.add('active');
   buildFontGrid('display');
   buildFontGrid('body');
+  buildFontSizeUI();
   document.getElementById('fontModal').classList.add('open');
 }
 function closeFontModal() {
@@ -1682,6 +1946,7 @@ function closeFontModal() {
   document.documentElement.style.setProperty('--sans',             state.bodyFont);
   document.documentElement.style.setProperty('--body-weight',      state.bodyWeight);
   document.documentElement.style.setProperty('--body-spacing',     state.bodySpacing + 'em');
+  document.documentElement.style.setProperty('--body-font-size',   state.bodyFontSize + 'px');
   document.getElementById('fontModal').classList.remove('open');
 }
 function saveFontSettings() {
@@ -1691,6 +1956,7 @@ function saveFontSettings() {
   if(pendingFontBody     != null)       state.bodyFont       = pendingFontBody;
   if(pendingFontBodyWeight != null)     state.bodyWeight     = pendingFontBodyWeight;
   if(pendingFontBodySpacing != null)    state.bodySpacing    = pendingFontBodySpacing;
+  if(pendingFontBodySize != null)       state.bodyFontSize   = pendingFontBodySize;
   persist(); document.getElementById('fontModal').classList.remove('open'); applyTheme();
 }
 
