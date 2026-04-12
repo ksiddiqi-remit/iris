@@ -2787,7 +2787,8 @@ async function loadState() {
         const localPublished  = state._publishedAt || '';
         const remotePublished = remote._publishedAt || '';
         console.log('[LoadState] Local published:', localPublished, '| Remote published:', remotePublished);
-        if (remotePublished > localPublished) {
+        // Update if remote is newer OR if local has no publish timestamp (legacy cache)
+        if (remotePublished && (remotePublished > localPublished || !localPublished)) {
           await hydrateDocChunks(remote);
           mergeState(remote);
           try { await window.storage.set('iris-v2-state', JSON.stringify(state)); } catch(e) {}
@@ -4273,14 +4274,13 @@ async function fetchStateJson() {
   console.log('[LoadState] Fetching state from GitHub API:', url);
   const resp = await fetch(url, {
     cache: 'no-store',
-    headers: { 'Accept': 'application/vnd.github.v3+json' }
+    headers: { 'Accept': 'application/vnd.github.raw+json' }
   });
   console.log('[LoadState] GitHub API response:', resp.status);
   if (!resp.ok) return null;
-  const data = await resp.json();
-  // GitHub API returns content as base64
-  const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ''))));
-  return JSON.parse(decoded);
+  const remote = await resp.json();
+  console.log('[LoadState] Parsed state, publishedAt:', remote._publishedAt, '| keys:', Object.keys(remote).length);
+  return remote;
 }
 
 // ── GitHub settings (stored in localStorage only, never in state/baked) ──
