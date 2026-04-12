@@ -2782,9 +2782,8 @@ async function loadState() {
   if (loaded && !isAdminBrowser) {
     try {
       console.log('[LoadState] Checking for newer state.json…');
-      const resp = await fetch('state.json?t=' + Date.now(), {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache' }
+      const resp = await fetch(getStateJsonURL() + '?t=' + Date.now(), {
+        cache: 'no-store'
       });
       console.log('[LoadState] Freshness check response:', resp.status);
       if (resp.ok) {
@@ -2821,11 +2820,9 @@ async function loadState() {
   // Priority 3: fetch state.json from same origin (GitHub Pages published state)
   if (!loaded) {
     try {
-      console.log('[LoadState] Fetching state.json…');
-      const resp = await fetch('state.json?t=' + Date.now(), {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache' }
-      });
+      const stateUrl = getStateJsonURL() + '?t=' + Date.now();
+      console.log('[LoadState] Fetching state.json from:', stateUrl);
+      const resp = await fetch(stateUrl, { cache: 'no-store' });
       console.log('[LoadState] state.json response:', resp.status);
       if (resp.ok) {
         const remote = await resp.json();
@@ -4260,6 +4257,22 @@ function exportStateCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+// ── GitHub config (public, for fetching state.json — no secrets here) ──
+const GH_PUBLIC_CONFIG = {
+  repo: 'ksiddiqi-remit/iris',
+  branch: 'main',
+  path: 'state.json'
+};
+
+function getStateJsonURL() {
+  // Try admin settings first, fall back to public config
+  const gh = getGHSettings();
+  const repo   = gh.repo   || GH_PUBLIC_CONFIG.repo;
+  const branch = gh.branch || GH_PUBLIC_CONFIG.branch;
+  const path   = gh.path   || GH_PUBLIC_CONFIG.path;
+  return `https://raw.githubusercontent.com/${repo}/${branch}/${path}`;
 }
 
 // ── GitHub settings (stored in localStorage only, never in state/baked) ──
