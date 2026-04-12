@@ -2664,7 +2664,7 @@ const DEFAULTS = {
   notionEmbeds: {},
   sheetsEmbeds: {},
   contentVisible: false,
-  accessPasswordHash: '',
+  accessPasswordHash: '59af76180bc0789721a855390c462ebad7d599a1262fd58508b59cff60b8b782', // default: IRIS2026
   hiddenFiles: [],
   hiddenSections: [],    // section IDs hidden from public view
   hiddenDocContent: [],  // doc IDs whose uploaded HTML is hidden from viewers
@@ -2728,7 +2728,7 @@ async function loadState() {
     const r = await window.storage.get('iris-v2-state');
     if (r && r.value) {
       const s = JSON.parse(r.value);
-      state = { ...DEFAULTS, ...s, links:{...DEFAULTS.links,...(s.links||{})}, contacts:s.contacts||DEFAULTS.contacts, colors:{...DEFAULT_COLORS,...(s.colors||{})}, docContent:{...(s.docContent||{})}, extraFiles:{ figma:(s.extraFiles?.figma||[]), docs:(s.extraFiles?.docs||[]), docsTc:(s.extraFiles?.docsTc||[]), docsTP:(s.extraFiles?.docsTP||[]), fm:(s.extraFiles?.fm||[]), videos:(s.extraFiles?.videos||[]) }, fileEdits:{...(s.fileEdits||{})}, notionEmbeds:{...(s.notionEmbeds||{})}, sheetsEmbeds:{...(s.sheetsEmbeds||{})}, contentVisible: s.contentVisible ?? false, accessPasswordHash: s.accessPasswordHash || '', gaps: s.gaps || DEFAULTS.gaps, phases: s.phases || DEFAULTS.phases, hiddenFiles: s.hiddenFiles || [], hiddenSections: s.hiddenSections || [], hiddenDocContent: s.hiddenDocContent || [], xrefs: s.xrefs || DEFAULTS.xrefs, domainHTML: s.domainHTML || DEFAULTS.domainHTML, sectionOrder: s.sectionOrder || DEFAULTS.sectionOrder, navGroupOrder: s.navGroupOrder || DEFAULTS.navGroupOrder, heroEyebrow: s.heroEyebrow ?? DEFAULTS.heroEyebrow, heroTitle: s.heroTitle ?? DEFAULTS.heroTitle, heroSub: s.heroSub ?? DEFAULTS.heroSub, showHeroCards: s.showHeroCards ?? false, sectionMeta: {...DEFAULTS.sectionMeta, ...(s.sectionMeta||{})}, tpDocOrder: s.tpDocOrder || [], tcDocOrder: s.tcDocOrder || [], figmaOrder: s.figmaOrder || [], fmOrder: s.fmOrder || [], videoOrder: s.videoOrder || [] };
+      state = { ...DEFAULTS, ...s, links:{...DEFAULTS.links,...(s.links||{})}, contacts:s.contacts||DEFAULTS.contacts, colors:{...DEFAULT_COLORS,...(s.colors||{})}, docContent:{...(s.docContent||{})}, extraFiles:{ figma:(s.extraFiles?.figma||[]), docs:(s.extraFiles?.docs||[]), docsTc:(s.extraFiles?.docsTc||[]), docsTP:(s.extraFiles?.docsTP||[]), fm:(s.extraFiles?.fm||[]), videos:(s.extraFiles?.videos||[]) }, fileEdits:{...(s.fileEdits||{})}, notionEmbeds:{...(s.notionEmbeds||{})}, sheetsEmbeds:{...(s.sheetsEmbeds||{})}, contentVisible: s.contentVisible ?? false, accessPasswordHash: s.accessPasswordHash || DEFAULTS.accessPasswordHash, gaps: s.gaps || DEFAULTS.gaps, phases: s.phases || DEFAULTS.phases, hiddenFiles: s.hiddenFiles || [], hiddenSections: s.hiddenSections || [], hiddenDocContent: s.hiddenDocContent || [], xrefs: s.xrefs || DEFAULTS.xrefs, domainHTML: s.domainHTML || DEFAULTS.domainHTML, sectionOrder: s.sectionOrder || DEFAULTS.sectionOrder, navGroupOrder: s.navGroupOrder || DEFAULTS.navGroupOrder, heroEyebrow: s.heroEyebrow ?? DEFAULTS.heroEyebrow, heroTitle: s.heroTitle ?? DEFAULTS.heroTitle, heroSub: s.heroSub ?? DEFAULTS.heroSub, showHeroCards: s.showHeroCards ?? false, sectionMeta: {...DEFAULTS.sectionMeta, ...(s.sectionMeta||{})}, tpDocOrder: s.tpDocOrder || [], tcDocOrder: s.tcDocOrder || [], figmaOrder: s.figmaOrder || [], fmOrder: s.fmOrder || [], videoOrder: s.videoOrder || [] };
 
       // Migration: ensure any new sections added since last save are included
       DEFAULTS.sectionOrder.forEach(id => {
@@ -3006,7 +3006,7 @@ function applyContentVisibility() {
   const isMobile = window.innerWidth <= 768;
   const pwError = document.getElementById('blurPwError');
   if(pwError && !isMobile && !state.accessPasswordHash) {
-    pwError.textContent = 'No password set — contact admin.';
+    pwError.textContent = 'No password set \u2014 contact admin.';
     pwError.style.color = 'var(--text-muted)';
   } else if(pwError) {
     pwError.textContent = '';
@@ -3127,8 +3127,8 @@ async function saveNewPassword() {
   }
 
   if(!pw1) {
-    // Remove password
-    state.accessPasswordHash = '';
+    // Reset to default embedded password
+    state.accessPasswordHash = DEFAULTS.accessPasswordHash;
   } else {
     state.accessPasswordHash = await sha256(pw1);
   }
