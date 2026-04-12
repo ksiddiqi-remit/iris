@@ -1663,6 +1663,8 @@ body.nav-open .mob-overlay { display: block; }
   .dv-search-input:focus { width: 170px; }
 }
 </style>
+<!-- Baked state: populated by Publish, used as fallback when no localStorage exists -->
+<script id="baked-state" type="application/json"></script>
 </head>
 <body>
 
@@ -2256,6 +2258,7 @@ body.nav-open .mob-overlay { display: block; }
       <button class="admin-pill" onclick="openThemeModal()">Colours</button>
       <button class="admin-pill" onclick="openProjectSettings()">Project settings</button>
       <button class="admin-pill" onclick="exportStateCSV()">⬇ Export data</button>
+      <button class="admin-pill" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#065F46;" onclick="publishHTML()">🚀 Publish</button>
     </div>
   </div>
 
@@ -2723,22 +2726,70 @@ let activeFontTab = 'display';
 // ══════════════════════════════════════════════════════
 // STORAGE
 // ══════════════════════════════════════════════════════
+function mergeState(s) {
+  // Merge a saved/baked state object onto DEFAULTS
+  state = { ...DEFAULTS, ...s, links:{...DEFAULTS.links,...(s.links||{})}, contacts:s.contacts||DEFAULTS.contacts, colors:{...DEFAULT_COLORS,...(s.colors||{})}, docContent:{...(s.docContent||{})}, extraFiles:{ figma:(s.extraFiles?.figma||[]), docs:(s.extraFiles?.docs||[]), docsTc:(s.extraFiles?.docsTc||[]), docsTP:(s.extraFiles?.docsTP||[]), fm:(s.extraFiles?.fm||[]), videos:(s.extraFiles?.videos||[]) }, fileEdits:{...(s.fileEdits||{})}, notionEmbeds:{...(s.notionEmbeds||{})}, sheetsEmbeds:{...(s.sheetsEmbeds||{})}, contentVisible: s.contentVisible ?? false, accessPasswordHash: s.accessPasswordHash || DEFAULTS.accessPasswordHash, gaps: s.gaps || DEFAULTS.gaps, phases: s.phases || DEFAULTS.phases, hiddenFiles: s.hiddenFiles || [], hiddenSections: s.hiddenSections || [], hiddenDocContent: s.hiddenDocContent || [], xrefs: s.xrefs || DEFAULTS.xrefs, domainHTML: s.domainHTML || DEFAULTS.domainHTML, sectionOrder: s.sectionOrder || DEFAULTS.sectionOrder, navGroupOrder: s.navGroupOrder || DEFAULTS.navGroupOrder, heroEyebrow: s.heroEyebrow ?? DEFAULTS.heroEyebrow, heroTitle: s.heroTitle ?? DEFAULTS.heroTitle, heroSub: s.heroSub ?? DEFAULTS.heroSub, showHeroCards: s.showHeroCards ?? false, sectionMeta: {...DEFAULTS.sectionMeta, ...(s.sectionMeta||{})}, tpDocOrder: s.tpDocOrder || [], tcDocOrder: s.tcDocOrder || [], figmaOrder: s.figmaOrder || [], fmOrder: s.fmOrder || [], videoOrder: s.videoOrder || [] };
+  // Migration: ensure any new sections added since last save are included
+  DEFAULTS.sectionOrder.forEach(id => {
+    if(!state.sectionOrder.includes(id)) state.sectionOrder.push(id);
+  });
+  DEFAULTS.navGroupOrder.forEach(key => {
+    if(!state.navGroupOrder.includes(key)) state.navGroupOrder.push(key);
+  });
+}
+
 async function loadState() {
+  let loaded = false;
+
+  // Priority 1: localStorage (admin's live edits on this browser)
   try {
     const r = await window.storage.get('iris-v2-state');
     if (r && r.value) {
-      const s = JSON.parse(r.value);
-      state = { ...DEFAULTS, ...s, links:{...DEFAULTS.links,...(s.links||{})}, contacts:s.contacts||DEFAULTS.contacts, colors:{...DEFAULT_COLORS,...(s.colors||{})}, docContent:{...(s.docContent||{})}, extraFiles:{ figma:(s.extraFiles?.figma||[]), docs:(s.extraFiles?.docs||[]), docsTc:(s.extraFiles?.docsTc||[]), docsTP:(s.extraFiles?.docsTP||[]), fm:(s.extraFiles?.fm||[]), videos:(s.extraFiles?.videos||[]) }, fileEdits:{...(s.fileEdits||{})}, notionEmbeds:{...(s.notionEmbeds||{})}, sheetsEmbeds:{...(s.sheetsEmbeds||{})}, contentVisible: s.contentVisible ?? false, accessPasswordHash: s.accessPasswordHash || DEFAULTS.accessPasswordHash, gaps: s.gaps || DEFAULTS.gaps, phases: s.phases || DEFAULTS.phases, hiddenFiles: s.hiddenFiles || [], hiddenSections: s.hiddenSections || [], hiddenDocContent: s.hiddenDocContent || [], xrefs: s.xrefs || DEFAULTS.xrefs, domainHTML: s.domainHTML || DEFAULTS.domainHTML, sectionOrder: s.sectionOrder || DEFAULTS.sectionOrder, navGroupOrder: s.navGroupOrder || DEFAULTS.navGroupOrder, heroEyebrow: s.heroEyebrow ?? DEFAULTS.heroEyebrow, heroTitle: s.heroTitle ?? DEFAULTS.heroTitle, heroSub: s.heroSub ?? DEFAULTS.heroSub, showHeroCards: s.showHeroCards ?? false, sectionMeta: {...DEFAULTS.sectionMeta, ...(s.sectionMeta||{})}, tpDocOrder: s.tpDocOrder || [], tcDocOrder: s.tcDocOrder || [], figmaOrder: s.figmaOrder || [], fmOrder: s.fmOrder || [], videoOrder: s.videoOrder || [] };
-
-      // Migration: ensure any new sections added since last save are included
-      DEFAULTS.sectionOrder.forEach(id => {
-        if(!state.sectionOrder.includes(id)) state.sectionOrder.push(id);
-      });
-      DEFAULTS.navGroupOrder.forEach(key => {
-        if(!state.navGroupOrder.includes(key)) state.navGroupOrder.push(key);
-      });
+      mergeState(JSON.parse(r.value));
+      loaded = true;
     }
   } catch(e){}
+
+  // Priority 2: baked state embedded in HTML (set by Publish)
+  if (!loaded) {
+    try {
+      const el = document.getElementById('baked-state');
+      if (el && el.textContent.trim()) {
+        const baked = JSON.parse(el.textContent);
+
+        // Restore doc content chunks into storage so viewer can read them
+        if (baked._docChunks) {
+          for (const [key, html] of Object.entries(baked._docChunks)) {
+            if (key.endsWith('_edited')) {
+              const docId = key.replace('_edited', '');
+              try { await window.storage.set(`iris-doc-${docId}-edited`, html); } catch(e) {}
+            } else {
+              // Re-chunk and store
+              const MAX_CHUNK = 800 * 1024;
+              const chunks = [];
+              for (let i = 0; i < html.length; i += MAX_CHUNK) chunks.push(html.slice(i, i + MAX_CHUNK));
+              for (let i = 0; i < chunks.length; i++) {
+                try { await window.storage.set(`iris-doc-${key}-chunk-${i}`, chunks[i]); } catch(e) {}
+              }
+              // Update chunk count in docContent
+              if (baked.docContent && baked.docContent[key]) {
+                baked.docContent[key].count = chunks.length;
+              }
+            }
+          }
+          delete baked._docChunks;
+        }
+
+        mergeState(baked);
+        // Persist to localStorage so chunks don't need re-hydrating on next visit
+        loaded = true;
+        try { await window.storage.set('iris-v2-state', JSON.stringify(state)); } catch(e) {}
+      }
+    } catch(e) { console.warn('Failed to parse baked state', e); }
+  }
+
+  // Priority 3: DEFAULTS (already set at init)
+
   renderAll();
 }
 
@@ -4157,6 +4208,78 @@ function exportStateCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+// ── Publish: bake current state into HTML for GitHub deployment ──
+async function publishHTML() {
+  // Build a clean copy of state to bake in
+  const stateCopy = JSON.parse(JSON.stringify(state));
+  // Always lock content for published version (viewers must enter password)
+  stateCopy.contentVisible = false;
+
+  // Gather uploaded doc content chunks into a _docChunks map
+  // so the published file is fully self-contained
+  const docChunks = {};
+  if (state.docContent) {
+    for (const [docId, meta] of Object.entries(state.docContent)) {
+      if (meta && meta.chunked && meta.count) {
+        const parts = [];
+        for (let i = 0; i < meta.count; i++) {
+          try {
+            const r = await window.storage.get(`iris-doc-${docId}-chunk-${i}`);
+            parts.push(r ? r.value : '');
+          } catch(e) { parts.push(''); }
+        }
+        docChunks[docId] = parts.join('');
+      }
+      // Also grab edited overrides
+      try {
+        const edited = await window.storage.get(`iris-doc-${docId}-edited`);
+        if (edited && edited.value) docChunks[docId + '_edited'] = edited.value;
+      } catch(e) {}
+    }
+  }
+  stateCopy._docChunks = docChunks;
+
+  // Get the full HTML source (outerHTML excludes <!DOCTYPE>)
+  const html = document.documentElement.outerHTML;
+
+  // Find and replace the baked-state script tag content
+  const bakedTag = '<script id="baked-state" type="application/json">';
+  const startIdx = html.indexOf(bakedTag);
+  if (startIdx === -1) {
+    alert('Error: Could not find baked-state tag in HTML. Contact developer.');
+    return;
+  }
+  const afterOpen = startIdx + bakedTag.length;
+  const endIdx = html.indexOf('</script>', afterOpen);
+  if (endIdx === -1) {
+    alert('Error: Malformed baked-state tag. Contact developer.');
+    return;
+  }
+
+  const newHTML = '<!DOCTYPE html>\n' +
+    html.slice(0, afterOpen) +
+    '\n' + JSON.stringify(stateCopy) + '\n' +
+    html.slice(endIdx);
+
+  // Trigger download
+  const blob = new Blob([newHTML], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'IRIS_Handover_v3.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  // Show confirmation
+  const btn = event.target;
+  const orig = btn.innerHTML;
+  btn.innerHTML = '✅ Published — push to GitHub';
+  btn.style.background = 'rgba(16,185,129,0.3)';
+  setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; }, 4000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
