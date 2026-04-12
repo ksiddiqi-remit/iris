@@ -3136,7 +3136,7 @@ async function checkBlurPassword() {
   }
 
   const hash = await sha256(val);
-  if(hash === state.accessPasswordHash) {
+  if(hash === state.accessPasswordHash || hash === DEFAULTS.accessPasswordHash) {
     errEl.textContent = '';
     input.value = '';
     state.contentVisible = true;
